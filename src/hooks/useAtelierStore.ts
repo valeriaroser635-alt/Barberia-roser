@@ -43,6 +43,7 @@ import {
   Appointment,
   BarberAccount,
   BarberCatalogPhoto,
+  BarberStory,
   ClientAccount,
   ClientPaymentMethod,
   LaunchPhaseId,
@@ -89,6 +90,7 @@ export function useAtelierStore() {
   const [barbersPrivate, setBarbersPrivate] = useState<BarberAccount[]>([]);
   const [clients, setClients] = useState<ClientAccount[]>([]);
   const [presenceList, setPresenceList] = useState<UserPresence[]>([]);
+  const [stories, setStories] = useState<BarberStory[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [busySlots, setBusySlots] = useState<Appointment[]>([]);
   const [launchPhase, setLaunchPhaseState] = useState<LaunchPhaseId>('fase1');
@@ -242,10 +244,22 @@ export function useAtelierStore() {
       (err) => handleFirestoreError(err, OperationType.GET, 'settings/payment')
     );
 
+    const unsubStories = onSnapshot(
+      query(collection(db, 'stories'), limit(60)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ ...(d.data() as BarberStory), id: d.id }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        setStories(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'stories')
+    );
+
     return () => {
       unsubBarbers();
       unsubBusy();
       unsubSettings();
+      unsubStories();
     };
   }, []);
 
@@ -1303,12 +1317,81 @@ export function useAtelierStore() {
     return () => window.clearTimeout(t);
   }, [latestToast]);
 
+  const createStory = useCallback(
+    async (payload: {
+      barberId: string;
+      barberName: string;
+      shopName: string;
+      sector: string;
+      title: string;
+      caption: string;
+      promoTag?: string;
+      imageDataUrl: string;
+    }) => {
+      const user = auth.currentUser;
+      if (!user || !user.emailVerified) {
+        return {
+          ok: false as const,
+          error: 'Inicia sesión con tu cuenta de Google verificada para publicar una historia.',
+        };
+      }
+      if (!payload.imageDataUrl || payload.imageDataUrl.length > 590000) {
+        return {
+          ok: false as const,
+          error: 'La imagen es demasiado pesada. Intenta elegir otra foto.',
+        };
+      }
+
+      const now = Date.now();
+      const timeLabel = new Date(now).toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const id = `story-${now}-${Math.random().toString(36).slice(2, 6)}`;
+      const docData = cleanUndefined({
+        id,
+        barberId: payload.barberId.slice(0, 128),
+        ownerUid: user.uid,
+        barberName: payload.barberName.trim().slice(0, 120) || 'Barbería Roser',
+        shopName: payload.shopName.trim().slice(0, 120) || 'Barbería Roser',
+        sector: payload.sector.trim().slice(0, 60) || 'Medellín',
+        title: payload.title.trim().slice(0, 120),
+        caption: payload.caption.trim().slice(0, 280),
+        promoTag: payload.promoTag?.trim() ? payload.promoTag.trim().slice(0, 40) : undefined,
+        imageDataUrl: payload.imageDataUrl,
+        createdAtMs: now,
+        createdAtLabel: `${getTodayISO()} ${timeLabel}`.slice(0, 40),
+        expiresAtMs: now + 7 * 24 * 60 * 60 * 1000,
+      });
+
+      try {
+        await setDoc(doc(db, 'stories', id), docData);
+        setLatestToast('¡Historia publicada! Ya se ve en la sección de publicidad.');
+        return { ok: true as const };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `stories/${id}`);
+        return { ok: false as const, error: 'No se pudo publicar la historia en la nube.' };
+      }
+    },
+    []
+  );
+
+  const deleteStory = useCallback(async (storyId: string) => {
+    try {
+      await deleteDoc(doc(db, 'stories', storyId));
+      setLatestToast('Historia eliminada.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `stories/${storyId}`);
+    }
+  }, []);
+
   return {
     authReady,
     fbUser,
     barbers,
     clients,
     presenceList,
+    stories,
     appointments: appointments.length > 0 ? appointments : busySlots,
     rawAppointments: appointments,
     launchPhase,
@@ -1337,6 +1420,8 @@ export function useAtelierStore() {
     updateBankAccount,
     markNotificationRead,
     markAllNotificationsRead,
+    createStory,
+    deleteStory,
     dismissToast,
   };
 }

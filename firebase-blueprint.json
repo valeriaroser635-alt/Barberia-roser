@@ -202,6 +202,27 @@
         "sector": { "type": "string", "maxLength": 60 }
       },
       "required": ["uid", "email", "name", "role", "online", "lastSeenMs", "lastSeenLabel", "view"]
+    },
+    "BarberStory": {
+      "title": "BarberStory",
+      "description": "Public promotional story photo published by a barber to advertise their barbershop.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "barberId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "barberName": { "type": "string", "maxLength": 120 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "sector": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 280 },
+        "promoTag": { "type": "string", "maxLength": 40 },
+        "imageDataUrl": { "type": "string", "maxLength": 600000 },
+        "createdAtMs": { "type": "number" },
+        "createdAtLabel": { "type": "string", "maxLength": 40 },
+        "expiresAtMs": { "type": "number" }
+      },
+      "required": ["id", "barberId", "ownerUid", "barberName", "shopName", "sector", "title", "caption", "imageDataUrl", "createdAtMs", "createdAtLabel", "expiresAtMs"]
     }
   },
   "firestore": {
@@ -240,6 +261,10 @@
     "/presence/{uid}": {
       "schema": { "$ref": "#/entities/UserPresence" },
       "description": "Live online presence and email of signed-in users (owner-only listing)."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/BarberStory" },
+      "description": "Public promotional stories published by barbers to advertise their shops."
     }
   }
 }

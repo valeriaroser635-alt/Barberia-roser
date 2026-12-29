@@ -7,6 +7,7 @@ import {
   OwnerBankAccount,
   OwnerPaymentMethod,
   PaymentGateway,
+  PlanComparisonRow,
   PlanTier,
   ServiceItem,
 } from '../types';
@@ -134,6 +135,7 @@ export const PLAN_TIERS: PlanTier[] = [
     id: 'inicio',
     name: 'Inicio / Fundadores',
     capacityLabel: '1 a 2 barberos por barbería',
+    idealFor: 'Barberos independientes o locales de 1 a 2 sillas',
     minBarbers: 1,
     maxBarbers: 2,
     netTargetCop: 49000,
@@ -141,12 +143,14 @@ export const PLAN_TIERS: PlanTier[] = [
     publicPriceCop: 52000,
     priceDisplay: '$0 inicial / $52.000 COP/mes',
     netDisplay: '$0 inicial / $49.000',
-    summary: 'Ideal para barberos independientes en Medellín que validan su agenda sin choques.',
+    summary: 'Para dejar de perder citas por WhatsApp, mostrar tus cortes y llenar la silla sin complicaciones.',
     features: [
-      'Agenda anti-choques 09:00 a 19:00',
-      'Reserva móvil en 4 pasos y Pase VIP',
-      'Vista individual protegida por barbero',
-      'Beneficio Fundadores: 20%–30% dcto primeros meses',
+      'Agenda anti-choques 09:00 a 19:00 con bloqueo automático',
+      'Reserva móvil en 4 pasos, Pase VIP y confirmación mutua',
+      'Catálogo propio de servicios, precios en COP y fotos de cortes',
+      'Botón Disponible ahora para captar clientes del sector',
+      'Publicidad en Historias (hasta 2 activas por semana)',
+      'Beneficio Fundadores: 20%–30% dcto los primeros meses',
     ],
   },
   {
@@ -154,6 +158,7 @@ export const PLAN_TIERS: PlanTier[] = [
     name: 'Estudio',
     badge: 'Más popular',
     capacityLabel: '3 a 5 barberos por barbería',
+    idealFor: 'Barberías boutique y equipos en crecimiento',
     minBarbers: 3,
     maxBarbers: 5,
     netTargetCop: 99000,
@@ -161,12 +166,14 @@ export const PLAN_TIERS: PlanTier[] = [
     publicPriceCop: 105000,
     priceDisplay: '$105.000 COP/mes',
     netDisplay: '$99.000',
-    summary: 'Para estudios y barberías boutique en crecimiento con múltiples estaciones activas.',
+    summary: 'Para destacar en tu zona, publicar más promociones y organizar cada estación del equipo.',
     features: [
       'Todo lo incluido en Inicio / Fundadores',
-      'Módulo de suscripciones y control por estación',
-      'Soporte prioritario directo en Colombia',
-      'Visibilidad en mapa de barberías cercanas',
+      'Hasta 5 barberos con estaciones y agendas independientes',
+      'Más publicidad: hasta 6 Historias activas con etiquetas promo',
+      'Visibilidad destacada en el mapa de Barberías cercanas',
+      'Medios de pago visibles (Efectivo, Nequi, Daviplata, tarjeta)',
+      'Soporte prioritario directo por WhatsApp en Colombia',
     ],
     popular: true,
   },
@@ -174,6 +181,7 @@ export const PLAN_TIERS: PlanTier[] = [
     id: 'sede_pro',
     name: 'Sede Pro',
     capacityLabel: '6 a 12 barberos por barbería',
+    idealFor: 'Barberías grandes de alto movimiento diario',
     minBarbers: 6,
     maxBarbers: 12,
     netTargetCop: 179000,
@@ -181,18 +189,24 @@ export const PLAN_TIERS: PlanTier[] = [
     publicPriceCop: 189000,
     priceDisplay: '$189.000 COP/mes',
     netDisplay: '$179.000',
-    summary: 'Operación completa para sedes de alto volumen con seguimiento de ingresos y sillas.',
+    summary: 'Control total del equipo, vitrina publicitaria amplia y prioridad para llenar todas las sillas.',
     features: [
       'Todo lo incluido en Estudio',
-      'Múltiples estaciones y agenda sincronizada',
-      'Reportes operativos e ingresos en COP',
-      'Acompañamiento personalizado en puesta en marcha',
+      'Hasta 12 barberos con agenda sincronizada por estación',
+      'Publicidad amplia: Historias prioritarias sin límite semanal',
+      'Seguimiento de citas confirmadas, atendidas y canceladas',
+      'Acompañamiento personalizado al montar el equipo',
+    ],
+    upcomingPerks: [
+      'Código QR único descargable para la vitrina y espejos',
+      'Resumen de ganancias en COP por día, semana y mes',
     ],
   },
   {
     id: 'multi_sede',
     name: 'Multi-Sede',
     capacityLabel: 'Más de 12 barberos (varias sedes)',
+    idealFor: 'Marcas, academias y franquicias con varias sucursales',
     minBarbers: 13,
     maxBarbers: null,
     netTargetCop: null,
@@ -200,13 +214,81 @@ export const PLAN_TIERS: PlanTier[] = [
     publicPriceCop: null,
     priceDisplay: 'Cotización personalizada',
     netDisplay: 'A medida',
-    summary: 'Para marcas y franquicias con varias sucursales en Medellín y el Área Metropolitana.',
+    summary: 'Para cadenas y franquicias en Medellín y el Área Metropolitana con operación a escala.',
     features: [
-      'Gestión por sedes independientes',
-      'Condiciones comerciales y soporte a escala',
-      'Roles diferenciados por sede y propietarios',
-      'Integración directa con pasarelas colombianas',
+      'Todo lo incluido en Sede Pro',
+      'Gestión independiente por cada sede y más de 12 barberos',
+      'Campañas y presencia publicitaria prioritaria por sucursal',
+      'Condiciones comerciales y soporte dedicado de dirección',
     ],
+    upcomingPerks: [
+      'Código QR único independiente para cada sucursal',
+      'Consolidado mensual de ingresos por sede',
+    ],
+  },
+];
+
+export const PLAN_COMPARISON_ROWS: PlanComparisonRow[] = [
+  {
+    label: 'Barberos incluidos',
+    inicio: '1 a 2',
+    estudio: '3 a 5',
+    sede_pro: '6 a 12',
+    multi_sede: '13+ (varias sedes)',
+  },
+  {
+    label: 'Agenda anti-choques y Pase VIP',
+    note: 'Bloqueo automático y confirmación mutua',
+    inicio: 'Incluido',
+    estudio: 'Incluido',
+    sede_pro: 'Incluido',
+    multi_sede: 'Incluido',
+  },
+  {
+    label: 'Catálogo de servicios y fotos',
+    note: 'Precios en COP y galería de cortes',
+    inicio: 'Incluido',
+    estudio: 'Incluido',
+    sede_pro: 'Incluido',
+    multi_sede: 'Incluido',
+  },
+  {
+    label: 'Botón Disponible ahora',
+    note: 'Señal en vivo para clientes del sector',
+    inicio: 'Incluido',
+    estudio: 'Incluido',
+    sede_pro: 'Incluido',
+    multi_sede: 'Incluido',
+  },
+  {
+    label: 'Publicidad en Historias',
+    note: 'Cupos sugeridos al activar cobro',
+    inicio: 'Hasta 2 / sem',
+    estudio: 'Hasta 6 / sem',
+    sede_pro: 'Ilimitadas prioritarias',
+    multi_sede: 'Por cada sede',
+  },
+  {
+    label: 'Visibilidad en mapa cercano',
+    inicio: 'Estándar',
+    estudio: 'Destacada',
+    sede_pro: 'Prioritaria',
+    multi_sede: 'Prioritaria multi-sede',
+  },
+  {
+    label: 'Soporte directo por WhatsApp',
+    inicio: 'Estándar',
+    estudio: 'Prioritario',
+    sede_pro: 'Personalizado',
+    multi_sede: 'Dedicado',
+  },
+  {
+    label: 'Código QR propio y resumen COP',
+    note: 'Se activa al completar 50 barberías (Fase 2)',
+    inicio: 'Opcional en Fase 2',
+    estudio: 'Opcional en Fase 2',
+    sede_pro: 'Incluido en Fase 2',
+    multi_sede: 'Incluido por sede',
   },
 ];
 
@@ -262,7 +344,7 @@ export const PAYMENT_GATEWAYS: PaymentGateway[] = [
 ];
 
 export const EXECUTIVE_PITCH =
-  `Barbería Roser es una aplicación web diseñada para celular donde el cliente elige barbero, servicio y hora libre en segundos, con bloqueo automático para que nunca se crucen dos citas. No requiere descargar nada pesado: se instala directo desde Safari o Chrome. Ahora mismo está en fase de lanzamiento gratuito ($0 COP) para fundadores hasta completar las primeras ${FOUNDERS_TARGET_SHOPS} barberías registradas; después funcionará con planes mensuales desde $52.000 hasta $189.000 COP con todo incluido, aviso previo de 30 días, sin cláusulas de permanencia y con cancelación libre antes de cada corte.`;
+  `Barbería Roser es una aplicación web diseñada para celular donde el cliente elige barbero, servicio y hora libre en segundos, con bloqueo automático para que nunca se crucen dos citas. Incluye vitrina de Historias para promocionar tus cortes, botón de disponible ahora y mapa en Medellín. No requiere descargar nada pesado: se instala directo desde Safari o Chrome. Ahora mismo está en fase de lanzamiento gratuito ($0 COP) para fundadores hasta completar las primeras ${FOUNDERS_TARGET_SHOPS} barberías registradas; después funcionará con planes mensuales desde $52.000 hasta $189.000 COP con aviso previo de 30 días, sin cláusulas de permanencia y con cancelación libre.`;
 
 export function getTodayISO(): string {
   const now = new Date();

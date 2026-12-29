@@ -38,11 +38,13 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface LandingViewProps {
   barbers: BarberAccount[];
   barberCount: number;
+  storyCount: number;
   launchPhase: LaunchPhaseId;
   session: SessionAccount | null;
   paymentMethods: OwnerPaymentMethod[];
   bankAccount: OwnerBankAccount;
   onExploreNearby: () => void;
+  onOpenStories: () => void;
   onStartBooking: () => void;
   onEnterPlan: (planId: PlanId) => void;
   onOpenRegisterClient: () => void;
@@ -114,11 +116,13 @@ const FAQ_ITEMS = [
 export const LandingView: React.FC<LandingViewProps> = ({
   barbers,
   barberCount,
+  storyCount,
   launchPhase,
   session,
   paymentMethods,
   bankAccount,
   onExploreNearby,
+  onOpenStories,
   onStartBooking,
   onEnterPlan,
   onOpenRegisterClient,
@@ -302,6 +306,33 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* STORIES & ADVERTISING STRIP (immediately after hero cover, not on the cover) */}
+      <section className="border-b border-[#242018] bg-[#0F0E0B]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#D4AF37]">
+              Vitrina y publicidad de barberías
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl text-[#F5F2EB]">
+              Historias de barberos en vivo
+            </h2>
+            <p className="mt-1.5 text-sm text-[#A8A297]">
+              {storyCount > 0
+                ? `Explora ${storyCount} ${storyCount === 1 ? 'historia activa' : 'historias activas'} con cortes recientes, promociones y turnos abiertos publicados por las barberías.`
+                : 'Mira fotos reales de cortes, promociones y agenda abierta que suben las barberías para darse a conocer en Medellín.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenStories}
+            className="self-start sm:self-center inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl border border-[#D4AF37]/60 bg-[#17150F] text-sm font-semibold text-[#F3E3B3] hover:bg-[#D4AF37] hover:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Ver historias y publicidad</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
       </section>
 
@@ -695,6 +726,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
               <h3 className="mt-2 font-display text-2xl font-semibold text-[#F5F2EB]">
                 {plan.name}
               </h3>
+              {plan.idealFor && (
+                <p className="mt-1 text-[11px] text-[#C8C2B6]">{plan.idealFor}</p>
+              )}
               <p className="mt-3 font-mono tabular-nums text-lg font-semibold text-[#D4AF37]">
                 {launchPhase === 'fase1' ? 'Hoy: $0 COP' : plan.priceDisplay}
               </p>
@@ -708,7 +742,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               </p>
 
               <ul className="mt-4 space-y-2 text-xs text-[#C8C2B6] flex-1">
-                {plan.features.slice(0, 3).map((feat) => (
+                {plan.features.slice(0, 4).map((feat) => (
                   <li key={feat} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-[#D4AF37] mt-0.5 shrink-0" />
                     <span>{feat}</span>

@@ -41,6 +41,7 @@ const ONLINE_WINDOW_MS = 2.5 * 60 * 1000;
 
 const VIEW_LABELS: Record<string, string> = {
   inicio: 'Inicio',
+  historias: 'Historias y publicidad',
   cercanas: 'Barberías cercanas',
   reservar: 'Reservar cita',
   planes: 'Planes',

@@ -17,6 +17,7 @@ export type ClientPaymentMethod =
 
 export type ViewKey =
   | 'inicio'
+  | 'historias'
   | 'cercanas'
   | 'reservar'
   | 'planes'
@@ -60,6 +61,7 @@ export interface PlanTier {
   name: string;
   badge?: string;
   capacityLabel: string;
+  idealFor?: string;
   minBarbers: number;
   maxBarbers: number | null;
   netTargetCop: number | null;
@@ -69,7 +71,17 @@ export interface PlanTier {
   netDisplay: string;
   summary: string;
   features: string[];
+  upcomingPerks?: string[];
   popular?: boolean;
+}
+
+export interface PlanComparisonRow {
+  label: string;
+  note?: string;
+  inicio: string;
+  estudio: string;
+  sede_pro: string;
+  multi_sede: string;
 }
 
 export interface LaunchPhase {
@@ -206,6 +218,22 @@ export interface UserPresence {
   view: string;
   shopName?: string;
   sector?: string;
+}
+
+export interface BarberStory {
+  id: string;
+  barberId: string;
+  ownerUid: string;
+  barberName: string;
+  shopName: string;
+  sector: string;
+  title: string;
+  caption: string;
+  promoTag?: string;
+  imageDataUrl: string;
+  createdAtMs: number;
+  createdAtLabel: string;
+  expiresAtMs: number;
 }
 
 export type SessionAccount = ClientAccount | BarberAccount | OwnerAccount;

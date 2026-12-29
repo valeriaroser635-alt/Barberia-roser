@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   Calendar,
-  CreditCard,
   Home,
   MapPin,
+  Sparkles,
   User,
 } from 'lucide-react';
 import { formatMinutes, getTodayISO, OWNER_EMAIL, OWNER_NAME, OWNER_WHATSAPP } from './data/atelierData';
@@ -11,6 +11,7 @@ import { useAtelierStore } from './hooks/useAtelierStore';
 import { Barbershop, PlanId, UserRole, ViewKey } from './types';
 import { AuthModal } from './components/AuthModal';
 import { BarberAgendaView } from './components/BarberAgendaView';
+import { BarberStoriesView } from './components/BarberStoriesView';
 import { BookingFlowView } from './components/BookingFlowView';
 import { ClientAccountView } from './components/ClientAccountView';
 import { LandingView } from './components/LandingView';
@@ -57,6 +58,23 @@ export default function App() {
 
   const handleSelectShop = (shop: Barbershop) => {
     setSelectedShop(shop);
+    navigate('reservar');
+  };
+
+  const handleBookBarber = (barberId: string) => {
+    const found = store.barbers.find((b) => b.id === barberId);
+    if (found) {
+      setSelectedShop({
+        id: `atelier-barber-${found.id}`,
+        name: found.shopName,
+        address: found.shopAddress || `Sector ${found.sector}, Medellín`,
+        lat: found.shopLat ?? 6.2088,
+        lng: found.shopLng ?? -75.5681,
+        googleMapsURI: found.shopMapsURI,
+        source: 'atelier_hub',
+        isOpen: found.isAvailable,
+      });
+    }
     navigate('reservar');
   };
 
@@ -155,9 +173,9 @@ export default function App() {
 
   const navItems: { key: ViewKey; label: string; icon: typeof Home }[] = [
     { key: 'inicio', label: 'Inicio', icon: Home },
+    { key: 'historias', label: 'Historias', icon: Sparkles },
     { key: 'cercanas', label: 'Cercanas', icon: MapPin },
     { key: 'reservar', label: 'Reservar', icon: Calendar },
-    { key: 'planes', label: 'Planes', icon: CreditCard },
     {
       key: 'cuenta',
       label: store.session
@@ -225,6 +243,17 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => navigate('historias')}
+              className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                view === 'historias'
+                  ? 'text-[#D4AF37] border-b border-[#D4AF37] pb-0.5'
+                  : 'hover:text-[#F5F2EB]'
+              }`}
+            >
+              Historias
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('cercanas')}
               className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 view === 'cercanas'
@@ -285,11 +314,13 @@ export default function App() {
           <LandingView
             barbers={activeBarbers}
             barberCount={activeBarbers.length}
+            storyCount={store.stories.length}
             launchPhase={store.launchPhase}
             session={store.session}
             paymentMethods={store.paymentMethods}
             bankAccount={store.bankAccount}
             onExploreNearby={() => navigate('cercanas')}
+            onOpenStories={() => navigate('historias')}
             onStartBooking={() => navigate('reservar')}
             onEnterPlan={handleEnterPlan}
             onOpenRegisterClient={() => openAuth('register', 'client')}
@@ -297,6 +328,19 @@ export default function App() {
             onOpenLogin={() => openAuth('login', 'client')}
             onOpenPlans={() => navigate('planes')}
             onConfigurePayments={handleConfigurePayments}
+          />
+        )}
+
+        {view === 'historias' && (
+          <BarberStoriesView
+            stories={store.stories}
+            barbers={activeBarbers}
+            session={store.session}
+            onCreateStory={store.createStory}
+            onDeleteStory={store.deleteStory}
+            onBookBarber={handleBookBarber}
+            onExploreNearby={() => navigate('cercanas')}
+            onOpenRegisterBarber={() => openAuth('register', 'barber', 'estudio')}
           />
         )}
 
@@ -394,6 +438,7 @@ export default function App() {
                 onBlockSlot={store.createAppointment}
                 onUpdatePlan={store.updateBarberPlan}
                 onUpdateProfile={store.updateBarberProfile}
+                onOpenStories={() => navigate('historias')}
                 onLogout={store.logout}
               />
             ) : (

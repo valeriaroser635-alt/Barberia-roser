@@ -207,6 +207,32 @@ service cloud.firestore {
         && (!('sector' in data) || (data.sector is string && data.sector.size() <= 60));
     }
 
+    function isValidStory(data) {
+      return data.keys().hasAll([
+          'id', 'barberId', 'ownerUid', 'barberName', 'shopName',
+          'sector', 'title', 'caption', 'imageDataUrl',
+          'createdAtMs', 'createdAtLabel', 'expiresAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'barberId', 'ownerUid', 'barberName', 'shopName',
+          'sector', 'title', 'caption', 'promoTag', 'imageDataUrl',
+          'createdAtMs', 'createdAtLabel', 'expiresAtMs'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.barberId)
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.barberName is string && data.barberName.size() >= 1 && data.barberName.size() <= 120
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.caption is string && data.caption.size() <= 280
+        && (!('promoTag' in data) || (data.promoTag is string && data.promoTag.size() <= 40))
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 10 && data.imageDataUrl.size() <= 600000
+        && data.createdAtMs is number && data.createdAtMs >= 0
+        && data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 40
+        && data.expiresAtMs is number && data.expiresAtMs >= data.createdAtMs;
+    }
+
     // Public PII-free barber profiles (visible to everyone for booking & maps)
     match /barbers_public/{barberId} {
       allow get: if isValidId(barberId);
@@ -364,6 +390,17 @@ service cloud.firestore {
           'name', 'role', 'online', 'lastSeenMs', 'lastSeenLabel', 'view', 'shopName', 'sector'
         ]);
       allow delete: if isAdmin() || (isVerified() && request.auth.uid == uid);
+    }
+
+    // Public PII-free barbershop promotional stories
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(storyId)
+        && isValidStory(incoming())
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+      allow update: if false;
+      allow delete: if isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
     }
   }
 }

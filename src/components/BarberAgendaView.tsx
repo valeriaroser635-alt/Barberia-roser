@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bell, Calendar, Check, Clock, Lock, LogOut, Plus, XCircle } from 'lucide-react';
+import { Bell, Calendar, Check, Clock, Lock, LogOut, Plus, Sparkles, XCircle } from 'lucide-react';
 import {
   computeSlotsForBarber,
   formatCOP,
@@ -66,6 +66,7 @@ interface BarberAgendaViewProps {
       >
     >
   ) => void;
+  onOpenStories?: () => void;
   onLogout: () => void;
 }
 
@@ -81,6 +82,7 @@ export const BarberAgendaView: React.FC<BarberAgendaViewProps> = ({
   onBlockSlot,
   onUpdatePlan,
   onUpdateProfile,
+  onOpenStories,
   onLogout,
 }) => {
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
@@ -220,7 +222,17 @@ export const BarberAgendaView: React.FC<BarberAgendaViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenStories && (
+            <button
+              type="button"
+              onClick={onOpenStories}
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-[#D4AF37]/45 bg-[#17150F] text-xs font-semibold text-[#F3E3B3] hover:bg-[#D4AF37] hover:text-[#0A0A0A] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Publicar historia</span>
+            </button>
+          )}
           {activeTab === 'agenda' && (
             <input
               type="date"

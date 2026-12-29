@@ -6,6 +6,7 @@ import {
   FOUNDERS_TARGET_SHOPS,
   LAUNCH_PHASES,
   PAYMENT_GATEWAYS,
+  PLAN_COMPARISON_ROWS,
   PLAN_TIERS,
 } from '../data/atelierData';
 import {
@@ -115,6 +116,12 @@ export const PlansView: React.FC<PlansViewProps> = ({
                 {plan.name}
               </h2>
 
+              {plan.idealFor && (
+                <p className="mt-1.5 text-[11px] font-medium text-[#E5DFD2]/90">
+                  Ideal para: <span className="font-normal text-[#A8A297]">{plan.idealFor}</span>
+                </p>
+              )}
+
               {launchPhase === 'fase1' ? (
                 <>
                   <p className="mt-3 font-mono tabular-nums text-lg font-semibold text-[#D4AF37]">
@@ -148,6 +155,22 @@ export const PlansView: React.FC<PlansViewProps> = ({
                 ))}
               </ul>
 
+              {plan.upcomingPerks && plan.upcomingPerks.length > 0 && (
+                <div className="mt-4 rounded-xl border border-[#D4AF37]/25 bg-[#0E0D0A] p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#D4AF37]">
+                    Al abrir Fase 2 ({FOUNDERS_TARGET_SHOPS} barberías)
+                  </p>
+                  <ul className="mt-2 space-y-1.5 text-[11px] text-[#C8C2B6]">
+                    {plan.upcomingPerks.map((perk) => (
+                      <li key={perk} className="flex items-start gap-1.5">
+                        <span className="mt-1 h-1 w-1 rounded-full bg-[#D4AF37] shrink-0" />
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => onEnterPlan(plan.id)}
@@ -169,6 +192,66 @@ export const PlansView: React.FC<PlansViewProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Quick side-by-side plan comparison */}
+      <div className="mt-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
+          <div>
+            <p className="text-xs font-medium text-[#D4AF37]">Qué trae cada plan</p>
+            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#F5F2EB]">
+              Comparativa rápida
+            </h2>
+          </div>
+          <p className="text-xs text-[#A8A297]">
+            Desliza horizontalmente en celular para comparar los 4 planes.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[#26231D] bg-[#121210]">
+          <table className="w-full min-w-[680px] text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#26231D] bg-[#161410]">
+                <th className="px-4 py-3.5 text-xs font-semibold text-[#F5F2EB] w-[28%]">
+                  Beneficio
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold text-[#E5DFD2] text-center">
+                  Inicio
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold text-[#D4AF37] text-center bg-[#D4AF37]/8">
+                  Estudio
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold text-[#E5DFD2] text-center">
+                  Sede Pro
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold text-[#E5DFD2] text-center">
+                  Multi-Sede
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#201D18] text-xs">
+              {PLAN_COMPARISON_ROWS.map((row) => (
+                <tr key={row.label} className="hover:bg-[#181611] transition-colors">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-[#F5F2EB]">{row.label}</p>
+                    {row.note && (
+                      <p className="mt-0.5 text-[11px] text-[#8F897D]">{row.note}</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-center text-[#C8C2B6]">{row.inicio}</td>
+                  <td className="px-4 py-3 text-center font-medium text-[#F3E3B3] bg-[#D4AF37]/5">
+                    {row.estudio}
+                  </td>
+                  <td className="px-4 py-3 text-center text-[#E5DFD2]">{row.sede_pro}</td>
+                  <td className="px-4 py-3 text-center text-[#C8C2B6]">{row.multi_sede}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-[11px] text-[#8F897D]">
+          En Fase 1 (mientras completamos las primeras {FOUNDERS_TARGET_SHOPS} barberías registradas), todos los planes funcionan a $0 COP sin restricciones. El cobro y los límites de publicidad se activan solo con aviso previo de 30 días.
+        </p>
       </div>
 
       <PaymentMethodsBand
