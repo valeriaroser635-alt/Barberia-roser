@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "BarberPublic": {
+      "title": "BarberPublic",
+      "description": "Public, PII-free profile of a registered barber or shop shown in booking and Google Maps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "specialty": { "type": "string", "maxLength": 160 },
+        "bio": { "type": "string", "maxLength": 600 },
+        "experienceYears": { "type": "number" },
+        "stationLabel": { "type": "string", "maxLength": 40 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "sector": { "type": "string", "maxLength": 60 },
+        "shopAddress": { "type": "string", "maxLength": 240 },
+        "shopPlaceId": { "type": "string", "maxLength": 200 },
+        "shopLat": { "type": "number" },
+        "shopLng": { "type": "number" },
+        "shopMapsURI": { "type": "string", "maxLength": 500 },
+        "planId": { "type": "string", "enum": ["inicio", "estudio", "sede_pro", "multi_sede"] },
+        "planStatus": { "type": "string", "enum": ["active", "paused", "pending_payment", "pending_cancellation"] },
+        "chairCount": { "type": "number" },
+        "photoCount": { "type": "number" },
+        "customServices": { "type": "array" },
+        "teamMembers": { "type": "array" },
+        "acceptedPaymentMethods": { "type": "array" },
+        "barberPaymentDetail": { "type": "string", "maxLength": 120 },
+        "isAvailable": { "type": "boolean" },
+        "availabilityUpdatedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerUid", "name", "shopName", "sector", "planId", "planStatus"]
+    },
+    "BarberPrivate": {
+      "title": "BarberPrivate",
+      "description": "Private barber account record containing email, phone, and payment reference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "specialty": { "type": "string", "maxLength": 160 },
+        "bio": { "type": "string", "maxLength": 600 },
+        "experienceYears": { "type": "number" },
+        "stationLabel": { "type": "string", "maxLength": 40 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "sector": { "type": "string", "maxLength": 60 },
+        "shopAddress": { "type": "string", "maxLength": 240 },
+        "shopPlaceId": { "type": "string", "maxLength": 200 },
+        "shopLat": { "type": "number" },
+        "shopLng": { "type": "number" },
+        "shopMapsURI": { "type": "string", "maxLength": 500 },
+        "planId": { "type": "string", "enum": ["inicio", "estudio", "sede_pro", "multi_sede"] },
+        "planStatus": { "type": "string", "enum": ["active", "paused", "pending_payment", "pending_cancellation"] },
+        "paymentReference": { "type": "string", "maxLength": 160 },
+        "founderBenefit": { "type": "boolean" },
+        "chairCount": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "nextBillingDate": { "type": "string", "maxLength": 40 },
+        "customServices": { "type": "array" },
+        "teamMembers": { "type": "array" },
+        "acceptedPaymentMethods": { "type": "array" },
+        "barberPaymentDetail": { "type": "string", "maxLength": 120 },
+        "isAvailable": { "type": "boolean" },
+        "availabilityUpdatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerUid", "name", "email", "phone", "shopName", "sector", "planId", "planStatus", "createdAt"]
+    },
+    "BarberPhoto": {
+      "title": "BarberPhoto",
+      "description": "Compressed catalog photo uploaded by a barber.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "barberId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "dataUrl": { "type": "string", "maxLength": 600000 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "barberId", "ownerUid", "title", "dataUrl", "createdAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Registered client account record (PII protected).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "sector": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerUid", "name", "email", "phone", "sector", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Booked appointment containing client contact details for the barber and owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 40 },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "shopAddress": { "type": "string", "maxLength": 240 },
+        "shopMapsURI": { "type": "string", "maxLength": 500 },
+        "barberId": { "type": "string", "maxLength": 128 },
+        "barberOwnerUid": { "type": "string", "maxLength": 128 },
+        "barberName": { "type": "string", "maxLength": 120 },
+        "stationLabel": { "type": "string", "maxLength": 40 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceName": { "type": "string", "maxLength": 120 },
+        "durationMin": { "type": "number" },
+        "priceCop": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "startMin": { "type": "number" },
+        "endMin": { "type": "number" },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "enum": ["efectivo", "nequi", "daviplata", "transferencia", "tarjeta"] },
+        "clientConfirmed": { "type": "boolean" },
+        "barberConfirmed": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["confirmed", "attended", "cancelled", "blocked"] },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "code", "barberId", "barberOwnerUid", "serviceId", "serviceName", "durationMin", "priceCop", "date", "startMin", "endMin", "clientId", "clientName", "clientPhone", "status", "createdAt"]
+    },
+    "BusySlot": {
+      "title": "BusySlot",
+      "description": "PII-free occupied interval used to prevent double booking across devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "barberId": { "type": "string", "maxLength": 128 },
+        "barberOwnerUid": { "type": "string", "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 20 },
+        "startMin": { "type": "number" },
+        "endMin": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "attended", "cancelled", "blocked"] }
+      },
+      "required": ["id", "barberId", "date", "startMin", "endMin", "status"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Live alert for the owner or assigned barber.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["new_barber", "new_client", "plan_change", "new_booking", "appointment_confirmed"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "read": { "type": "boolean" },
+        "barberId": { "type": "string", "maxLength": 128 },
+        "barberOwnerUid": { "type": "string", "maxLength": 128 },
+        "clientUid": { "type": "string", "maxLength": 128 },
+        "appointmentId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "timeLabel": { "type": "string", "maxLength": 80 },
+        "serviceName": { "type": "string", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["efectivo", "nequi", "daviplata", "transferencia", "tarjeta"] }
+      },
+      "required": ["id", "type", "title", "message", "createdAt", "read"]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Owner payment methods and bank account settings displayed to barbers.",
+      "type": "object",
+      "properties": {
+        "bankAccount": { "type": "object" },
+        "paymentMethods": { "type": "array" },
+        "launchPhase": { "type": "string", "enum": ["fase1", "fase2", "fase3"] },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["bankAccount", "paymentMethods", "launchPhase"]
+    }
+  },
+  "firestore": {
+    "/barbers_public/{barberId}": {
+      "schema": { "$ref": "#/entities/BarberPublic" },
+      "description": "Public PII-free barber cards for booking and maps."
+    },
+    "/barbers/{barberId}": {
+      "schema": { "$ref": "#/entities/BarberPrivate" },
+      "description": "Private barber records visible only to the barber and owner."
+    },
+    "/barbers/{barberId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/BarberPhoto" },
+      "description": "Catalog photos for each barber."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Private client accounts visible only to the client and owner."
+    },
+    "/appointments/{aptId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Appointments visible to the booking client, assigned barber, and owner."
+    },
+    "/busy_slots/{aptId}": {
+      "schema": { "$ref": "#/entities/BusySlot" },
+      "description": "PII-free busy slot intervals for cross-device clash prevention."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Live alerts for the owner and assigned barbers."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/PaymentSettings" },
+      "description": "Owner-managed payment and phase settings."
+    }
+  }
+}

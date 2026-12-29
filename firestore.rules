@@ -1,0 +1,331 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'valeriaroser635@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlan(p) {
+      return p in ['inicio', 'estudio', 'sede_pro', 'multi_sede'];
+    }
+
+    function isValidPlanStatus(s) {
+      return s in ['active', 'paused', 'pending_payment', 'pending_cancellation'];
+    }
+
+    function isValidAptStatus(s) {
+      return s in ['confirmed', 'attended', 'cancelled', 'blocked'];
+    }
+
+    function isValidBarberPublic(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'shopName', 'sector', 'planId', 'planStatus'])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'specialty', 'bio', 'experienceYears',
+          'stationLabel', 'shopName', 'shopId', 'sector', 'shopAddress',
+          'shopPlaceId', 'shopLat', 'shopLng', 'shopMapsURI', 'planId',
+          'planStatus', 'chairCount', 'photoCount', 'customServices',
+          'teamMembers', 'acceptedPaymentMethods', 'barberPaymentDetail',
+          'isAvailable', 'availabilityUpdatedAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60
+        && isValidPlan(data.planId)
+        && isValidPlanStatus(data.planStatus)
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 160))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 600))
+        && (!('shopAddress' in data) || (data.shopAddress is string && data.shopAddress.size() <= 240))
+        && (!('shopPlaceId' in data) || (data.shopPlaceId is string && data.shopPlaceId.size() <= 200))
+        && (!('shopMapsURI' in data) || (data.shopMapsURI is string && data.shopMapsURI.size() <= 500))
+        && (!('barberPaymentDetail' in data) || (data.barberPaymentDetail is string && data.barberPaymentDetail.size() <= 120))
+        && (!('acceptedPaymentMethods' in data) || (data.acceptedPaymentMethods is list && data.acceptedPaymentMethods.size() <= 5))
+        && (!('isAvailable' in data) || data.isAvailable is bool)
+        && (!('availabilityUpdatedAt' in data) || (data.availabilityUpdatedAt is string && data.availabilityUpdatedAt.size() <= 40))
+        && (!('customServices' in data) || (data.customServices is list && data.customServices.size() <= 30))
+        && (!('teamMembers' in data) || (data.teamMembers is list && data.teamMembers.size() <= 30));
+    }
+
+    function isValidBarberPrivate(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'email', 'phone', 'shopName', 'sector', 'planId', 'planStatus', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'email', 'phone', 'specialty', 'bio',
+          'experienceYears', 'stationLabel', 'shopName', 'shopId', 'sector',
+          'shopAddress', 'shopPlaceId', 'shopLat', 'shopLng', 'shopMapsURI',
+          'planId', 'planStatus', 'paymentReference', 'founderBenefit',
+          'chairCount', 'createdAt', 'nextBillingDate', 'customServices',
+          'teamMembers', 'acceptedPaymentMethods', 'barberPaymentDetail',
+          'isAvailable', 'availabilityUpdatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 40
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60
+        && isValidPlan(data.planId)
+        && isValidPlanStatus(data.planStatus)
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 160))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 600))
+        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 160))
+        && (!('shopAddress' in data) || (data.shopAddress is string && data.shopAddress.size() <= 240))
+        && (!('shopPlaceId' in data) || (data.shopPlaceId is string && data.shopPlaceId.size() <= 200))
+        && (!('shopMapsURI' in data) || (data.shopMapsURI is string && data.shopMapsURI.size() <= 500))
+        && (!('barberPaymentDetail' in data) || (data.barberPaymentDetail is string && data.barberPaymentDetail.size() <= 120))
+        && (!('acceptedPaymentMethods' in data) || (data.acceptedPaymentMethods is list && data.acceptedPaymentMethods.size() <= 5))
+        && (!('isAvailable' in data) || data.isAvailable is bool)
+        && (!('availabilityUpdatedAt' in data) || (data.availabilityUpdatedAt is string && data.availabilityUpdatedAt.size() <= 40))
+        && (!('customServices' in data) || (data.customServices is list && data.customServices.size() <= 30))
+        && (!('teamMembers' in data) || (data.teamMembers is list && data.teamMembers.size() <= 30));
+    }
+
+    function isValidBarberPhoto(data) {
+      return data.keys().hasAll(['id', 'barberId', 'ownerUid', 'title', 'dataUrl', 'createdAt'])
+        && data.keys().hasOnly(['id', 'barberId', 'ownerUid', 'title', 'dataUrl', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.barberId)
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 600000
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'email', 'phone', 'sector', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'name', 'email', 'phone', 'sector', 'createdAt'])
+        && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 40
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 60
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'barberId', 'barberOwnerUid', 'serviceId', 'serviceName',
+          'durationMin', 'priceCop', 'date', 'startMin', 'endMin',
+          'clientId', 'clientName', 'clientPhone', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'shopId', 'shopName', 'shopAddress', 'shopMapsURI',
+          'barberId', 'barberOwnerUid', 'barberName', 'stationLabel',
+          'serviceId', 'serviceName', 'durationMin', 'priceCop',
+          'date', 'startMin', 'endMin', 'clientId', 'clientName', 'clientPhone',
+          'paymentMethod', 'clientConfirmed', 'barberConfirmed', 'status', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.code is string && data.code.size() <= 40
+        && isValidId(data.barberId)
+        && data.barberOwnerUid is string && data.barberOwnerUid.size() <= 128
+        && data.clientId is string && data.clientId.size() <= 128
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.clientPhone is string && data.clientPhone.size() <= 40
+        && data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 120
+        && data.date is string && data.date.size() <= 20
+        && data.startMin is number && data.endMin is number && data.endMin > data.startMin
+        && data.durationMin is number && data.priceCop is number
+        && (!('paymentMethod' in data) || data.paymentMethod in ['efectivo', 'nequi', 'daviplata', 'transferencia', 'tarjeta'])
+        && (!('clientConfirmed' in data) || data.clientConfirmed is bool)
+        && (!('barberConfirmed' in data) || data.barberConfirmed is bool)
+        && isValidAptStatus(data.status)
+        && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidBusySlot(data) {
+      return data.keys().hasAll(['id', 'barberId', 'date', 'startMin', 'endMin', 'status'])
+        && data.keys().hasOnly(['id', 'barberId', 'barberOwnerUid', 'clientId', 'date', 'startMin', 'endMin', 'status'])
+        && isValidId(data.id)
+        && isValidId(data.barberId)
+        && data.date is string && data.date.size() <= 20
+        && data.startMin is number && data.endMin is number
+        && isValidAptStatus(data.status);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'type', 'title', 'message', 'createdAt', 'read'])
+        && data.keys().hasOnly([
+          'id', 'type', 'title', 'message', 'createdAt', 'read',
+          'barberId', 'barberOwnerUid', 'clientUid', 'appointmentId',
+          'clientName', 'clientPhone', 'timeLabel', 'serviceName', 'paymentMethod'
+        ])
+        && isValidId(data.id)
+        && data.type in ['new_barber', 'new_client', 'plan_change', 'new_booking', 'appointment_confirmed']
+        && data.title is string && data.title.size() <= 120
+        && data.message is string && data.message.size() <= 500
+        && data.createdAt is string && data.createdAt.size() <= 50
+        && data.read is bool
+        && (!('clientUid' in data) || (data.clientUid is string && data.clientUid.size() <= 128))
+        && (!('appointmentId' in data) || (data.appointmentId is string && data.appointmentId.size() <= 128));
+    }
+
+    // Public PII-free barber profiles (visible to everyone for booking & maps)
+    match /barbers_public/{barberId} {
+      allow get: if isValidId(barberId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(barberId) && isValidBarberPublic(incoming())
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+      allow update: if isVerified() && isValidId(barberId) && isValidBarberPublic(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'specialty', 'bio', 'experienceYears', 'shopName', 'sector',
+            'shopAddress', 'shopPlaceId', 'shopLat', 'shopLng', 'shopMapsURI',
+            'chairCount', 'photoCount', 'customServices', 'teamMembers',
+            'acceptedPaymentMethods', 'barberPaymentDetail',
+            'isAvailable', 'availabilityUpdatedAt', 'updatedAt',
+            'planId', 'planStatus'
+          ]))
+        );
+      allow delete: if isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
+    }
+
+    // Private barber records (emails, phone numbers, payment references)
+    match /barbers/{barberId} {
+      allow get: if isValidId(barberId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(barberId) && isValidBarberPrivate(incoming())
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+      allow update: if isVerified() && isValidId(barberId) && isValidBarberPrivate(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'specialty', 'bio', 'experienceYears', 'shopName', 'sector',
+            'shopAddress', 'shopPlaceId', 'shopLat', 'shopLng', 'shopMapsURI',
+            'chairCount', 'customServices', 'teamMembers',
+            'acceptedPaymentMethods', 'barberPaymentDetail',
+            'isAvailable', 'availabilityUpdatedAt', 'planId', 'planStatus',
+            'paymentReference'
+          ]))
+        );
+      allow delete: if isAdmin();
+
+      // Catalog photos (publicly viewable/downloadable, writable only by barber or owner)
+      match /photos/{photoId} {
+        allow get: if isValidId(barberId) && isValidId(photoId);
+        allow list: if isValidId(barberId);
+        allow create: if isVerified() && isValidId(barberId) && isValidId(photoId)
+          && isValidBarberPhoto(incoming())
+          && (incoming().ownerUid == request.auth.uid || isAdmin());
+        allow delete: if isVerified() && isValidId(barberId) && isValidId(photoId)
+          && (existing().ownerUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Private client accounts
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(clientId) && isValidClient(incoming())
+        && incoming().ownerUid == request.auth.uid;
+      allow update: if isVerified() && isValidId(clientId) && isValidClient(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && (isAdmin() || (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'sector'])));
+      allow delete: if isAdmin();
+    }
+
+    // Appointments (full PII visible only to client, assigned barber, or owner)
+    match /appointments/{aptId} {
+      allow get: if isValidId(aptId) && (
+        isAdmin() ||
+        (isVerified() && (existing().clientId == request.auth.uid || existing().barberOwnerUid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isVerified() && (
+          resource.data.clientId == request.auth.uid ||
+          resource.data.barberOwnerUid == request.auth.uid
+        )
+      );
+      allow create: if isVerified() && isValidId(aptId) && isValidAppointment(incoming())
+        && (incoming().clientId == request.auth.uid || incoming().barberOwnerUid == request.auth.uid || isAdmin());
+      allow update: if isVerified() && isValidId(aptId) && isValidAppointment(incoming())
+        && incoming().clientId == existing().clientId
+        && incoming().barberOwnerUid == existing().barberOwnerUid
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'clientConfirmed', 'barberConfirmed'])) ||
+          (existing().barberOwnerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'barberConfirmed'])) ||
+          (existing().clientId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'clientConfirmed'])
+            && (!('status' in incoming().diff(existing()).affectedKeys()) || incoming().status == 'cancelled'))
+        );
+      allow delete: if isAdmin();
+    }
+
+    // PII-free busy slot intervals for cross-device clash prevention
+    match /busy_slots/{aptId} {
+      allow get: if isValidId(aptId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(aptId) && isValidBusySlot(incoming());
+      allow update: if isVerified() && isValidId(aptId) && isValidBusySlot(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && (
+          isAdmin() ||
+          existing().barberOwnerUid == request.auth.uid ||
+          existing().clientId == request.auth.uid
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Notifications for owner, assigned barber, and booking client
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && (
+        isAdmin() ||
+        (isVerified() && (existing().barberOwnerUid == request.auth.uid || existing().clientUid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isVerified() && (
+          resource.data.barberOwnerUid == request.auth.uid ||
+          resource.data.clientUid == request.auth.uid
+        )
+      );
+      allow create: if isVerified() && isValidId(notifId) && isValidNotification(incoming());
+      allow update: if isVerified() && isValidId(notifId) && isValidNotification(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && (
+          isAdmin() ||
+          existing().barberOwnerUid == request.auth.uid ||
+          existing().clientUid == request.auth.uid
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Owner-managed payment methods & launch phase
+    match /settings/{docId} {
+      allow get: if docId == 'payment';
+      allow create, update: if isAdmin() && docId == 'payment';
+      allow delete: if false;
+    }
+  }
+}

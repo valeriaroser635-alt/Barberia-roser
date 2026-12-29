@@ -1,0 +1,6 @@
+{
+  "name": "Barbería Atelier — Medellín",
+  "description": "Aplicación web móvil-first (PWA) creada en Medellín, Colombia para reservar citas en barberías cercanas con bloqueo anti-choques, agenda por maestro barbero y gestión de planes en COP.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
