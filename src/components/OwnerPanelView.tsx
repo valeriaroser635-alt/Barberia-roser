@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Download,
+  Film,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -34,8 +35,9 @@ import {
   UserPresence,
 } from '../types';
 import { BarberProfileModal } from './BarberProfileModal';
+import { PromoKitPanel } from './PromoKitPanel';
 
-type OwnerTab = 'resumen' | 'conectados' | 'correos' | 'barberos' | 'config';
+type OwnerTab = 'resumen' | 'conectados' | 'correos' | 'barberos' | 'promo' | 'config';
 
 const ONLINE_WINDOW_MS = 2.5 * 60 * 1000;
 
@@ -342,6 +344,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
             { id: 'conectados', label: `Conectados (${onlineNowList.length})`, icon: Activity },
             { id: 'correos', label: `Correos (${unifiedEmails.length})`, icon: Mail },
             { id: 'barberos', label: `Barberos (${barbers.length})`, icon: Scissors },
+            { id: 'promo', label: 'Publicidad', icon: Film },
             { id: 'config', label: 'Fases y pagos', icon: Settings },
           ] as { id: OwnerTab; label: string; icon: typeof LayoutDashboard }[]
         ).map(({ id, label, icon: Icon }) => {
@@ -367,6 +370,13 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
       {cloudSyncError && (
         <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/35 px-4 py-3 text-xs text-red-200">
           {cloudSyncError}
+        </div>
+      )}
+
+      {/* DEDICATED OWNER-ONLY TAB: PUBLICIDAD (VIDEO, IMÁGENES, LOGO Y BENEFICIOS) */}
+      {activeTab === 'promo' && (
+        <div className="mt-6">
+          <PromoKitPanel audience="owner" />
         </div>
       )}
 
