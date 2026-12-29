@@ -195,6 +195,19 @@ export interface OwnerAccount {
   email: string;
 }
 
+export interface UserPresence {
+  uid: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  online: boolean;
+  lastSeenMs: number;
+  lastSeenLabel: string;
+  view: string;
+  shopName?: string;
+  sector?: string;
+}
+
 export type SessionAccount = ClientAccount | BarberAccount | OwnerAccount;
 
 export interface Appointment {

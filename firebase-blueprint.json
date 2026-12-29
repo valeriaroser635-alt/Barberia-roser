@@ -184,6 +184,24 @@
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["bankAccount", "paymentMethods", "launchPhase"]
+    },
+    "UserPresence": {
+      "title": "UserPresence",
+      "description": "Live authenticated user presence and email record visible only to the user and owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["client", "barber", "owner"] },
+        "online": { "type": "boolean" },
+        "lastSeenMs": { "type": "number" },
+        "lastSeenLabel": { "type": "string", "maxLength": 40 },
+        "view": { "type": "string", "maxLength": 40 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "sector": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["uid", "email", "name", "role", "online", "lastSeenMs", "lastSeenLabel", "view"]
     }
   },
   "firestore": {
@@ -218,6 +236,10 @@
     "/settings/{docId}": {
       "schema": { "$ref": "#/entities/PaymentSettings" },
       "description": "Owner-managed payment and phase settings."
+    },
+    "/presence/{uid}": {
+      "schema": { "$ref": "#/entities/UserPresence" },
+      "description": "Live online presence and email of signed-in users (owner-only listing)."
     }
   }
 }

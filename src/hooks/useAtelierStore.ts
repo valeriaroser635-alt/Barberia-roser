@@ -51,6 +51,8 @@ import {
   OwnerPaymentMethod,
   PlanId,
   SessionAccount,
+  UserPresence,
+  ViewKey,
 } from '../types';
 
 function cleanUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
@@ -86,6 +88,7 @@ export function useAtelierStore() {
   const [barbersPublic, setBarbersPublic] = useState<BarberAccount[]>([]);
   const [barbersPrivate, setBarbersPrivate] = useState<BarberAccount[]>([]);
   const [clients, setClients] = useState<ClientAccount[]>([]);
+  const [presenceList, setPresenceList] = useState<UserPresence[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [busySlots, setBusySlots] = useState<Appointment[]>([]);
   const [launchPhase, setLaunchPhaseState] = useState<LaunchPhaseId>('fase1');
@@ -100,6 +103,8 @@ export function useAtelierStore() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   const prevNotifCountRef = useRef<number>(0);
+  const activeViewRef = useRef<ViewKey>('inicio');
+  const lastPresenceKeyRef = useRef<string>('');
   const persistTimerRef = useRef<number | null>(null);
   const pendingSettingsRef = useRef<{
     bankAccount: OwnerBankAccount;
@@ -122,6 +127,7 @@ export function useAtelierStore() {
         setSession(null);
         setBarbersPrivate([]);
         setClients([]);
+        setPresenceList([]);
         setAppointments([]);
         setNotifications([]);
       }
@@ -330,11 +336,27 @@ export function useAtelierStore() {
         }
       );
 
+      const unsubPresence = onSnapshot(
+        query(collection(db, 'presence'), limit(200)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ ...(d.data() as UserPresence), uid: d.id }))
+            .sort((a, b) => (b.lastSeenMs || 0) - (a.lastSeenMs || 0));
+          setPresenceList(list);
+          markSynced();
+        },
+        (err) => {
+          setCloudSyncError('No se pudo leer la lista de usuarios conectados en vivo.');
+          handleFirestoreError(err, OperationType.LIST, 'presence');
+        }
+      );
+
       return () => {
         unsubBarbers();
         unsubClients();
         unsubApts();
         unsubNotifs();
+        unsubPresence();
       };
     }
 
@@ -456,6 +478,100 @@ export function useAtelierStore() {
       unsubClientNotifs();
     };
   }, [authReady, fbUser, isOwnerUser]);
+
+  // Live presence heartbeat (quota-friendly: 60s while visible, immediate on sign-in / view change / offline on exit)
+  const writePresence = useCallback(
+    async (online: boolean, force = false) => {
+      const user = auth.currentUser;
+      if (!user || !user.emailVerified || !user.email) return;
+
+      const email = user.email.trim().toLowerCase();
+      const role: UserPresence['role'] =
+        email === OWNER_EMAIL.toLowerCase()
+          ? 'owner'
+          : session?.role === 'barber'
+            ? 'barber'
+            : 'client';
+      const rawName =
+        session?.name?.trim() || user.displayName?.trim() || email.split('@')[0] || 'Usuario';
+      const now = Date.now();
+      const timeLabel = new Date(now).toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const lastSeenLabel = `${getTodayISO()} ${timeLabel}`.slice(0, 40);
+      const view = (activeViewRef.current || 'inicio').slice(0, 40);
+
+      const dedupeKey = `${user.uid}|${role}|${online}|${view}|${rawName}`;
+      if (!force && online && dedupeKey === lastPresenceKeyRef.current) return;
+      lastPresenceKeyRef.current = dedupeKey;
+
+      const payload = cleanUndefined({
+        uid: user.uid,
+        email: email.slice(0, 160),
+        name: rawName.slice(0, 120),
+        role,
+        online,
+        lastSeenMs: now,
+        lastSeenLabel,
+        view,
+        shopName:
+          session?.role === 'barber' && session.shopName
+            ? session.shopName.slice(0, 120)
+            : undefined,
+        sector:
+          session && 'sector' in session && session.sector
+            ? session.sector.slice(0, 60)
+            : undefined,
+      });
+
+      try {
+        await setDoc(doc(db, 'presence', user.uid), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `presence/${user.uid}`);
+      }
+    },
+    [session]
+  );
+
+  const reportView = useCallback(
+    (nextView: ViewKey) => {
+      if (activeViewRef.current === nextView) return;
+      activeViewRef.current = nextView;
+      void writePresence(true, false);
+    },
+    [writePresence]
+  );
+
+  useEffect(() => {
+    if (!authReady || !fbUser || !fbUser.emailVerified || !fbUser.email) return;
+
+    void writePresence(true, true);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void writePresence(true, true);
+      }
+    }, 60000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void writePresence(true, true);
+      }
+    };
+    const onPageHide = () => {
+      void writePresence(false, true);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [authReady, fbUser, writePresence]);
 
   // Combined barbers view: Owner gets full private records (with real email/phone/paymentRef)
   const barbers = isOwnerUser ? barbersPrivate : barbersPublic;
@@ -711,11 +827,13 @@ export function useAtelierStore() {
   );
 
   const logout = useCallback(async () => {
+    await writePresence(false, true);
+    lastPresenceKeyRef.current = '';
     try {
       await signOut(auth);
     } catch {}
     setSession(null);
-  }, []);
+  }, [writePresence]);
 
   const createAppointment = useCallback(
     async (payload: {
@@ -1190,6 +1308,7 @@ export function useAtelierStore() {
     fbUser,
     barbers,
     clients,
+    presenceList,
     appointments: appointments.length > 0 ? appointments : busySlots,
     rawAppointments: appointments,
     launchPhase,
@@ -1201,6 +1320,7 @@ export function useAtelierStore() {
     cloudSyncError,
     lastSyncAt,
     signInWithGoogle,
+    reportView,
     setLaunchPhase,
     registerClient,
     registerBarber,

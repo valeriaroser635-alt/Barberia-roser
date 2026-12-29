@@ -189,6 +189,24 @@ service cloud.firestore {
         && (!('appointmentId' in data) || (data.appointmentId is string && data.appointmentId.size() <= 128));
     }
 
+    function isValidPresence(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'online', 'lastSeenMs', 'lastSeenLabel', 'view'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'name', 'role', 'online',
+          'lastSeenMs', 'lastSeenLabel', 'view', 'shopName', 'sector'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role in ['client', 'barber', 'owner']
+        && data.online is bool
+        && data.lastSeenMs is number && data.lastSeenMs >= 0
+        && data.lastSeenLabel is string && data.lastSeenLabel.size() >= 1 && data.lastSeenLabel.size() <= 40
+        && data.view is string && data.view.size() >= 1 && data.view.size() <= 40
+        && (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 120))
+        && (!('sector' in data) || (data.sector is string && data.sector.size() <= 60));
+    }
+
     // Public PII-free barber profiles (visible to everyone for booking & maps)
     match /barbers_public/{barberId} {
       allow get: if isValidId(barberId);
@@ -326,6 +344,26 @@ service cloud.firestore {
       allow get: if docId == 'payment';
       allow create, update: if isAdmin() && docId == 'payment';
       allow delete: if false;
+    }
+
+    // Live online presence (PII email strictly restricted to self or verified owner)
+    match /presence/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && isValidPresence(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email.lower()
+        && (incoming().role in ['client', 'barber'] || isAdmin());
+      allow update: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && isValidPresence(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && (incoming().role in ['client', 'barber'] || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'online', 'lastSeenMs', 'lastSeenLabel', 'view', 'shopName', 'sector'
+        ]);
+      allow delete: if isAdmin() || (isVerified() && request.auth.uid == uid);
     }
   }
 }

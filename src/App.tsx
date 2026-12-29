@@ -51,6 +51,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  useEffect(() => {
+    store.reportView(view);
+  }, [view, store.reportView]);
+
   const handleSelectShop = (shop: Barbershop) => {
     setSelectedShop(shop);
     navigate('reservar');
@@ -396,6 +400,7 @@ export default function App() {
               <OwnerPanelView
                 barbers={store.barbers}
                 clients={store.clients}
+                presenceList={store.presenceList}
                 appointments={store.appointments}
                 launchPhase={store.launchPhase}
                 paymentMethods={store.paymentMethods}

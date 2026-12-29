@@ -1,5 +1,18 @@
-import React, { useState } from 'react';
-import { Bell, Check, Copy, LogOut, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  Bell,
+  Check,
+  Copy,
+  Download,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Scissors,
+  Search,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react';
 import {
   EXECUTIVE_PITCH,
   formatCOP,
@@ -18,12 +31,26 @@ import {
   OwnerNotification,
   OwnerPaymentMethod,
   PlanId,
+  UserPresence,
 } from '../types';
 import { BarberProfileModal } from './BarberProfileModal';
+
+type OwnerTab = 'resumen' | 'conectados' | 'correos' | 'barberos' | 'config';
+
+const ONLINE_WINDOW_MS = 2.5 * 60 * 1000;
+
+const VIEW_LABELS: Record<string, string> = {
+  inicio: 'Inicio',
+  cercanas: 'Barberías cercanas',
+  reservar: 'Reservar cita',
+  planes: 'Planes',
+  cuenta: 'Mi cuenta / Panel',
+};
 
 interface OwnerPanelViewProps {
   barbers: BarberAccount[];
   clients: ClientAccount[];
+  presenceList: UserPresence[];
   appointments: Appointment[];
   launchPhase: LaunchPhaseId;
   paymentMethods: OwnerPaymentMethod[];
@@ -46,6 +73,7 @@ interface OwnerPanelViewProps {
 export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   barbers,
   clients,
+  presenceList,
   appointments,
   launchPhase,
   paymentMethods,
@@ -61,16 +89,182 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
   onMarkAllNotificationsRead,
   onLogout,
 }) => {
+  const [activeTab, setActiveTab] = useState<OwnerTab>('resumen');
   const [copied, setCopied] = useState(false);
+  const [copiedEmails, setCopiedEmails] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [barberFilter, setBarberFilter] = useState<'all' | 'pending_payment'>('all');
+  const [presenceFilter, setPresenceFilter] = useState<'all' | 'online' | 'barber' | 'client'>('all');
+  const [emailRoleFilter, setEmailRoleFilter] = useState<'all' | 'barber' | 'client'>('all');
+  const [emailSearch, setEmailSearch] = useState('');
   const [profileBarber, setProfileBarber] = useState<BarberAccount | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const isUserOnline = (p?: UserPresence) =>
+    Boolean(p && p.online && nowMs - (p.lastSeenMs || 0) <= ONLINE_WINDOW_MS);
+
+  const presenceByEmail = useMemo(() => {
+    const map = new Map<string, UserPresence>();
+    for (const p of presenceList) {
+      const key = p.email.trim().toLowerCase();
+      if (!key) continue;
+      const existing = map.get(key);
+      if (!existing || (p.lastSeenMs || 0) > (existing.lastSeenMs || 0)) {
+        map.set(key, p);
+      }
+    }
+    return map;
+  }, [presenceList]);
+
+  const onlineNowList = useMemo(
+    () => presenceList.filter((p) => p.online && nowMs - (p.lastSeenMs || 0) <= ONLINE_WINDOW_MS),
+    [presenceList, nowMs]
+  );
+
+  const filteredPresence = useMemo(() => {
+    return presenceList.filter((p) => {
+      const online = p.online && nowMs - (p.lastSeenMs || 0) <= ONLINE_WINDOW_MS;
+      if (presenceFilter === 'online') return online;
+      if (presenceFilter === 'barber') return p.role === 'barber';
+      if (presenceFilter === 'client') return p.role === 'client';
+      return true;
+    });
+  }, [presenceList, presenceFilter, nowMs]);
+
+  const unifiedEmails = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        email: string;
+        role: 'barber' | 'client';
+        phone: string;
+        sector: string;
+        shopName?: string;
+        createdAt: string;
+        online: boolean;
+        lastSeenLabel?: string;
+      }
+    >();
+
+    for (const b of barbers) {
+      const email = (b.email || '').trim().toLowerCase();
+      if (!email) continue;
+      const p = presenceByEmail.get(email);
+      map.set(email, {
+        key: `b-${b.id}`,
+        name: b.name,
+        email,
+        role: 'barber',
+        phone: b.phone || '',
+        sector: b.sector || 'Medellín',
+        shopName: b.shopName,
+        createdAt: b.createdAt || '',
+        online: isUserOnline(p),
+        lastSeenLabel: p?.lastSeenLabel,
+      });
+    }
+
+    for (const c of clients) {
+      const email = (c.email || '').trim().toLowerCase();
+      if (!email || map.has(email)) continue;
+      const p = presenceByEmail.get(email);
+      map.set(email, {
+        key: `c-${c.id}`,
+        name: c.name,
+        email,
+        role: 'client',
+        phone: c.phone || '',
+        sector: c.sector || 'Medellín',
+        createdAt: c.createdAt || '',
+        online: isUserOnline(p),
+        lastSeenLabel: p?.lastSeenLabel,
+      });
+    }
+
+    for (const p of presenceList) {
+      const email = (p.email || '').trim().toLowerCase();
+      if (!email || p.role === 'owner' || map.has(email)) continue;
+      map.set(email, {
+        key: `p-${p.uid}`,
+        name: p.name,
+        email,
+        role: p.role === 'barber' ? 'barber' : 'client',
+        phone: '',
+        sector: p.sector || 'Medellín',
+        shopName: p.shopName,
+        createdAt: (p.lastSeenLabel || '').slice(0, 10),
+        online: isUserOnline(p),
+        lastSeenLabel: p.lastSeenLabel,
+      });
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.online !== b.online) return Number(b.online) - Number(a.online);
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+  }, [barbers, clients, presenceList, presenceByEmail, nowMs]);
+
+  const filteredEmails = useMemo(() => {
+    const q = emailSearch.trim().toLowerCase();
+    return unifiedEmails.filter((row) => {
+      if (emailRoleFilter !== 'all' && row.role !== emailRoleFilter) return false;
+      if (!q) return true;
+      return (
+        row.name.toLowerCase().includes(q) ||
+        row.email.toLowerCase().includes(q) ||
+        row.phone.toLowerCase().includes(q) ||
+        row.sector.toLowerCase().includes(q) ||
+        (row.shopName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [unifiedEmails, emailRoleFilter, emailSearch]);
+
+  const handleCopyAllEmails = async () => {
+    const list = filteredEmails.map((r) => r.email).join(', ');
+    if (!list) return;
+    try {
+      await navigator.clipboard.writeText(list);
+      setCopiedEmails(true);
+      setTimeout(() => setCopiedEmails(false), 1800);
+    } catch {}
+  };
+
+  const handleExportCsv = () => {
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const header = ['Nombre', 'Correo', 'Rol', 'WhatsApp', 'Sector', 'Barbería', 'Estado', 'Última conexión', 'Fecha registro'];
+    const rows = filteredEmails.map((r) => [
+      r.name,
+      r.email,
+      r.role === 'barber' ? 'Barbero' : 'Cliente',
+      r.phone,
+      r.sector,
+      r.shopName || '',
+      r.online ? 'En línea' : 'Desconectado',
+      r.lastSeenLabel || '',
+      r.createdAt,
+    ]);
+    const csv = [header, ...rows].map((row) => row.map(escape).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `barberia-roser-correos-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const jumpTo = (elementId: string) => {
     window.setTimeout(() => {
       document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
+    }, 60);
   };
 
   const filteredBarbers =
@@ -121,7 +315,8 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
               En vivo con la nube{lastSyncAt ? ` · Actualizado ${lastSyncAt}` : ''}
             </span>
             <span className="text-[#8F897D]">
-              Total real: <strong className="text-[#F5F2EB] font-mono">{barbers.length + clients.length}</strong> correos ({barbers.length} barberos + {clients.length} usuarios)
+              Total real: <strong className="text-[#F5F2EB] font-mono">{unifiedEmails.length}</strong> correos ({barbers.length} barberos + {clients.length} usuarios) ·{' '}
+              <strong className="text-emerald-300 font-mono">{onlineNowList.length}</strong> conectados ahora
             </span>
           </div>
         </div>
@@ -135,19 +330,311 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
         </button>
       </div>
 
+      {/* Owner Panel Navigation Menu */}
+      <nav
+        aria-label="Menú de propietaria"
+        className="mt-5 flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#242018]"
+      >
+        {(
+          [
+            { id: 'resumen', label: 'Resumen', icon: LayoutDashboard },
+            { id: 'conectados', label: `Conectados (${onlineNowList.length})`, icon: Activity },
+            { id: 'correos', label: `Correos (${unifiedEmails.length})`, icon: Mail },
+            { id: 'barberos', label: `Barberos (${barbers.length})`, icon: Scissors },
+            { id: 'config', label: 'Fases y pagos', icon: Settings },
+          ] as { id: OwnerTab; label: string; icon: typeof LayoutDashboard }[]
+        ).map(({ id, label, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`min-h-[42px] inline-flex items-center gap-2 px-4 rounded-t-xl border-b-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#D4AF37] bg-[#17150F] text-[#F3E3B3]'
+                  : 'border-transparent text-[#A8A297] hover:text-[#F5F2EB] hover:bg-[#121210]'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${id === 'conectados' && onlineNowList.length > 0 ? 'text-emerald-400' : ''}`} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {cloudSyncError && (
         <div className="mt-4 rounded-xl border border-red-500/40 bg-red-950/35 px-4 py-3 text-xs text-red-200">
           {cloudSyncError}
         </div>
       )}
 
-      {/* KPIs (clickable shortcuts) */}
+      {/* DEDICATED TAB: CONECTADOS AHORA */}
+      {activeTab === 'conectados' && (
+        <div className="mt-6 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl border border-emerald-500/35 bg-[#0D1A12] p-5">
+              <p className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                En línea ahora
+              </p>
+              <p className="mt-1 font-mono tabular-nums text-3xl font-semibold text-[#F5F2EB]">
+                {onlineNowList.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#B8D8C2]">
+                Usuarios o barberos con la app abierta
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#26231D] bg-[#121210] p-5">
+              <p className="text-xs text-[#D4AF37]">Barberías abiertas en vivo</p>
+              <p className="mt-1 font-mono tabular-nums text-3xl font-semibold text-[#F5F2EB]">
+                {barbers.filter((b) => b.isAvailable).length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#A8A297]">
+                Activadas manualmente por el barbero
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#26231D] bg-[#121210] p-5">
+              <p className="text-xs text-[#A8A297]">Historial de sesiones</p>
+              <p className="mt-1 font-mono tabular-nums text-3xl font-semibold text-[#F5F2EB]">
+                {presenceList.length}
+              </p>
+              <p className="mt-1 text-[11px] text-[#8F897D]">
+                Personas que han iniciado sesión con Google
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#26231D] bg-[#121210] p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-[#F5F2EB]">
+                  Personas conectadas en la aplicación
+                </h2>
+                <p className="mt-1 text-xs text-[#A8A297]">
+                  Se actualiza en tiempo real cada vez que alguien entra, cambia de sección o cierra la app.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {(
+                  [
+                    { id: 'all', label: 'Todos' },
+                    { id: 'online', label: `En línea (${onlineNowList.length})` },
+                    { id: 'barber', label: 'Barberos' },
+                    { id: 'client', label: 'Clientes' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setPresenceFilter(f.id)}
+                    className={`min-h-[34px] px-3 rounded-lg border transition-colors cursor-pointer ${
+                      presenceFilter === f.id
+                        ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#F3E3B3]'
+                        : 'border-[#2C2820] text-[#A8A297] hover:text-[#F5F2EB]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredPresence.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[#A8A297]">
+                No hay registros en este filtro todavía. Cuando un cliente o barbero inicie sesión con Google en la app, aparecerá aquí al instante con su correo y estado en línea.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#1E1C17]">
+                {filteredPresence.map((p) => {
+                  const online = isUserOnline(p);
+                  return (
+                    <div
+                      key={p.uid}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${
+                              online ? 'bg-emerald-400 animate-pulse' : 'bg-[#5A5346]'
+                            }`}
+                          />
+                          <span className="font-semibold text-[#F5F2EB]">{p.name}</span>
+                          <span className="text-[11px] font-medium text-[#D4AF37]">
+                            {p.role === 'owner'
+                              ? 'Propietaria'
+                              : p.role === 'barber'
+                                ? 'Barbero'
+                                : 'Cliente'}
+                          </span>
+                          <span className={online ? 'text-emerald-300 font-medium' : 'text-[#8F897D]'}>
+                            {online ? 'En línea' : 'Desconectado'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#C8C2B6] break-all">
+                          {p.email}
+                          {p.shopName ? ` · ${p.shopName}` : ''}
+                          {p.sector ? ` · ${p.sector}` : ''}
+                        </p>
+                      </div>
+                      <div className="text-[11px] text-[#9C9588] sm:text-right shrink-0">
+                        <p>Sección: <span className="text-[#F5F2EB]">{VIEW_LABELS[p.view] || p.view}</span></p>
+                        <p className="font-mono mt-0.5">{p.lastSeenLabel}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* DEDICATED TAB: BASE DE DATOS DE CORREOS */}
+      {activeTab === 'correos' && (
+        <div className="mt-6 rounded-2xl border border-[#26231D] bg-[#121210] p-5 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#F5F2EB]">
+                Base de datos de usuarios y correos ({filteredEmails.length})
+              </h2>
+              <p className="mt-1 text-xs text-[#A8A297]">
+                Todos los clientes y barberos registrados en tiempo real con su correo electrónico, WhatsApp y estado de conexión.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyAllEmails}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border border-[#D4AF37]/45 text-xs font-medium text-[#F3E3B3] hover:bg-[#D4AF37] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+              >
+                {copiedEmails ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedEmails ? 'Correos copiados' : 'Copiar correos'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-[#D4AF37] text-[#0A0A0A] text-xs font-semibold hover:bg-[#E2C258] transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Descargar CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 mb-5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#8F897D] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={emailSearch}
+                onChange={(e) => setEmailSearch(e.target.value)}
+                placeholder="Buscar por nombre, correo, WhatsApp o sector..."
+                className="w-full min-h-[42px] rounded-xl border border-[#2C2820] bg-[#0A0A0A] pl-9 pr-3 text-xs text-[#F5F2EB] placeholder:text-[#6E685C] focus:border-[#D4AF37] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              {(
+                [
+                  { id: 'all', label: `Todos (${unifiedEmails.length})` },
+                  { id: 'barber', label: `Barberos (${unifiedEmails.filter((r) => r.role === 'barber').length})` },
+                  { id: 'client', label: `Clientes (${unifiedEmails.filter((r) => r.role === 'client').length})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setEmailRoleFilter(f.id)}
+                  className={`min-h-[42px] px-3 rounded-xl border transition-colors whitespace-nowrap cursor-pointer ${
+                    emailRoleFilter === f.id
+                      ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#F3E3B3]'
+                      : 'border-[#2C2820] text-[#A8A297] hover:text-[#F5F2EB]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredEmails.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[#A8A297]">
+              No hay registros que coincidan con tu búsqueda todavía.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#26231D] text-[#8F897D]">
+                    <th className="py-2.5 pr-4 font-medium">Nombre</th>
+                    <th className="py-2.5 pr-4 font-medium">Correo electrónico</th>
+                    <th className="py-2.5 pr-4 font-medium">Rol</th>
+                    <th className="py-2.5 pr-4 font-medium">WhatsApp / Sector</th>
+                    <th className="py-2.5 pr-4 font-medium">Estado</th>
+                    <th className="py-2.5 font-medium">Registro</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1E1C17] text-[#E5E0D5]">
+                  {filteredEmails.map((row) => (
+                    <tr key={row.key}>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-[#F5F2EB]">{row.name}</p>
+                        {row.shopName && (
+                          <p className="text-[11px] text-[#8F897D]">{row.shopName}</p>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-[11px] text-[#D4AF37] break-all">
+                        {row.email}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className={row.role === 'barber' ? 'text-[#F3E3B3] font-medium' : 'text-[#C8C2B6]'}>
+                          {row.role === 'barber' ? 'Barbero' : 'Cliente'}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-[11px] text-[#A8A297]">
+                        {row.phone || 'Sin WhatsApp'} · {row.sector}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className={`inline-flex items-center gap-1.5 text-[11px] ${row.online ? 'text-emerald-300 font-medium' : 'text-[#8F897D]'}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${row.online ? 'bg-emerald-400 animate-pulse' : 'bg-[#5A5346]'}`} />
+                          {row.online ? 'En línea' : 'Desconectado'}
+                        </span>
+                      </td>
+                      <td className="py-3 font-mono text-[11px] text-[#8F897D]">
+                        {row.createdAt || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* KPIs (shown on Resumen) */}
+      {activeTab === 'resumen' && (
       <div className="mt-6 grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab('conectados')}
+          className="text-left rounded-2xl border border-emerald-500/35 bg-[#0D1A12] p-4 hover:border-emerald-400 transition-colors cursor-pointer"
+        >
+          <p className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            Conectados ahora
+          </p>
+          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#F5F2EB]">
+            {onlineNowList.length}
+          </p>
+          <p className="mt-1 text-[11px] text-emerald-200/80">Ver menú en vivo →</p>
+        </button>
         <button
           type="button"
           onClick={() => {
             setBarberFilter('all');
-            jumpTo('tabla-barberos');
+            setActiveTab('barberos');
           }}
           className="text-left rounded-2xl border border-[#26231D] bg-[#121210] p-4 hover:border-[#D4AF37]/60 transition-colors cursor-pointer"
         >
@@ -155,32 +642,21 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#F5F2EB]">
             {barbers.length}
           </p>
-          <p className="mt-1 text-[11px] text-[#D4AF37]">Ver lista y correos ↓</p>
+          <p className="mt-1 text-[11px] text-[#D4AF37]">Ver lista y correos →</p>
         </button>
         <button
           type="button"
           onClick={() => {
-            setBarberFilter('pending_payment');
-            jumpTo('tabla-barberos');
+            setEmailRoleFilter('client');
+            setActiveTab('correos');
           }}
-          className="text-left rounded-2xl border border-[#D4AF37]/45 bg-[#1A160D] p-4 hover:border-[#D4AF37] transition-colors cursor-pointer"
-        >
-          <p className="text-xs text-[#D4AF37]">Por aprobar pago</p>
-          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#F3E3B3]">
-            {pendingApprovalCount}
-          </p>
-          <p className="mt-1 text-[11px] text-[#E5D5A6]">Revisar solicitudes ↓</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => jumpTo('tabla-usuarios')}
           className="text-left rounded-2xl border border-[#26231D] bg-[#121210] p-4 hover:border-[#D4AF37]/60 transition-colors cursor-pointer"
         >
           <p className="text-xs text-[#8F897D]">Usuarios / clientes</p>
           <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#F5F2EB]">
             {clients.length}
           </p>
-          <p className="mt-1 text-[11px] text-[#D4AF37]">Ver correos ↓</p>
+          <p className="mt-1 text-[11px] text-[#D4AF37]">Ver correos →</p>
         </button>
         <button
           type="button"
@@ -207,8 +683,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Alerts & Subscriber Notifications */}
+      {activeTab === 'resumen' && (
       <div
         id="alertas-panel"
         className="mt-6 scroll-mt-20 rounded-2xl border border-[#D4AF37]/40 bg-[#121210] p-5 sm:p-6"
@@ -308,8 +786,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Simple owner guide */}
+      {activeTab === 'resumen' && (
       <div className="mt-6 rounded-2xl border border-[#26231D] bg-[#121210] p-5">
         <p className="text-xs font-semibold text-[#D4AF37]">
           Cómo aprobar pagos y dar acceso en 3 pasos
@@ -335,8 +815,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* Launch Phase Switcher */}
+      {(activeTab === 'resumen' || activeTab === 'config') && (
       <div className="mt-8 rounded-2xl border border-[#26231D] bg-[#121210] p-6">
         <p className="text-xs font-medium text-[#D4AF37]">Etapa comercial global</p>
 
@@ -397,8 +879,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           })}
         </div>
       </div>
+      )}
 
       {/* Editable Owner Payment Methods & Main Account Number */}
+      {(activeTab === 'resumen' || activeTab === 'config') && (
       <div
         id="medios-pago-panel"
         className="mt-8 rounded-2xl border border-[#D4AF37]/35 bg-[#121210] p-6"
@@ -576,8 +1060,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           ))}
         </div>
       </div>
+      )}
 
       {/* Barbers / Subscriptions Management */}
+      {(activeTab === 'resumen' || activeTab === 'barberos') && (
       <div
         id="tabla-barberos"
         className="mt-8 scroll-mt-20 rounded-2xl border border-[#26231D] bg-[#121210] p-6 overflow-x-auto"
@@ -736,8 +1222,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           </table>
         )}
       </div>
+      )}
 
       {/* Registered Clients & Emails */}
+      {activeTab === 'resumen' && (
       <div
         id="tabla-usuarios"
         className="mt-8 scroll-mt-20 rounded-2xl border border-[#26231D] bg-[#121210] p-6"
@@ -768,8 +1256,10 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Recent appointments & Pitch script */}
+      {activeTab === 'resumen' && (
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div
           id="lista-reservas"
@@ -815,6 +1305,7 @@ export const OwnerPanelView: React.FC<OwnerPanelViewProps> = ({
           </button>
         </div>
       </div>
+      )}
 
       <BarberProfileModal
         barber={profileBarber}
